@@ -1,0 +1,192 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  STUDENT
+  MENTOR
+  ADMIN
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  DROPPED
+}
+
+enum ProgressStatus {
+  LOCKED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum SubmissionStatus {
+  PENDING
+  APPROVED
+  REVISION_REQUESTED
+  FAILED
+}
+
+enum CertificateType {
+  INTERNSHIP_COMPLETION
+  PROJECT
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(STUDENT)
+  createdAt DateTime @default(now())
+
+  enrollments     Enrollment[]
+  reviews         Review[]
+  mentorDomains   DomainMentor[]
+}
+
+model Domain {
+  id            String @id @default(cuid())
+  slug          String @unique
+  name          String
+  description   String
+  durationWeeks Int
+  prerequisites String?
+  skills        String
+
+  modules     Module[]
+  enrollments Enrollment[]
+  mentors     DomainMentor[]
+}
+
+model DomainMentor {
+  domainId String
+  userId   String
+  domain   Domain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([domainId, userId])
+}
+
+model Module {
+  id          String @id @default(cuid())
+  domainId    String
+  order       Int
+  title       String
+  description String
+  content     String
+
+  domain   Domain           @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  tasks    Task[]
+  progress ModuleProgress[]
+
+  @@unique([domainId, order])
+}
+
+model Task {
+  id             String  @id @default(cuid())
+  moduleId       String
+  order          Int
+  title          String
+  description    String
+  deliverables   String
+  rubric         String
+  isCapstone     Boolean @default(false)
+  isMajorProject Boolean @default(false)
+
+  module      Module       @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  submissions Submission[]
+
+  @@unique([moduleId, order])
+}
+
+model Enrollment {
+  id          String           @id @default(cuid())
+  userId      String
+  domainId    String
+  status      EnrollmentStatus @default(ACTIVE)
+  startedAt   DateTime         @default(now())
+  completedAt DateTime?
+
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  domain            Domain             @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  progress          ModuleProgress[]
+  submissions       Submission[]
+  certificates      Certificate[]
+  performanceReport PerformanceReport?
+
+  @@unique([userId, domainId])
+}
+
+model ModuleProgress {
+  id           String         @id @default(cuid())
+  enrollmentId String
+  moduleId     String
+  status       ProgressStatus @default(LOCKED)
+  unlockedAt   DateTime?
+  completedAt  DateTime?
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  module     Module     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, moduleId])
+}
+
+model Submission {
+  id           String           @id @default(cuid())
+  taskId       String
+  enrollmentId String
+  notes        String
+  githubUrl    String?
+  liveUrl      String?
+  status       SubmissionStatus @default(PENDING)
+  attempt      Int              @default(1)
+  submittedAt  DateTime         @default(now())
+
+  task       Task       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  review     Review?
+}
+
+model Review {
+  id           String   @id @default(cuid())
+  submissionId String   @unique
+  mentorId     String
+  score        Int
+  feedback     String
+  rubricScores String
+  reviewedAt   DateTime @default(now())
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  mentor     User       @relation(fields: [mentorId], references: [id], onDelete: Cascade)
+}
+
+model Certificate {
+  id           String          @id @default(cuid())
+  certId       String          @unique
+  enrollmentId String
+  type         CertificateType
+  title        String
+  issuedAt     DateTime        @default(now())
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+}
+
+model PerformanceReport {
+  id                   String   @id @default(cuid())
+  enrollmentId         String   @unique
+  overallGrade         String
+  skills               String
+  projectsSummary      String
+  mentorRecommendation String
+  engagementNotes      String
+  rubricSummary        String
+  generatedAt          DateTime @default(now())
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+}

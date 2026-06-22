@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+.prose-content h1 {
+  @apply mb-4 text-2xl font-bold text-slate-900;
+}
+
+.prose-content h2 {
+  @apply mb-3 mt-6 text-xl font-semibold text-slate-900;
+}
+
+.prose-content p,
+.prose-content li {
+  @apply text-slate-700 leading-7;
+}
+
+.prose-content ul {
+  @apply my-3 list-disc pl-6;
+}
